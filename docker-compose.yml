@@ -1,0 +1,32 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    restart: unless-stopped
+    volumes:
+      - qdrant_data:/qdrant/storage
+    mem_limit: 300m
+    memswap_limit: 600m
+    networks:
+      - memory_net
+
+  mcp-memory:
+    build: .
+    container_name: mcp-memory
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8765:8765"
+    depends_on:
+      - qdrant
+    mem_limit: 512m
+    memswap_limit: 1024m
+    networks:
+      - memory_net
+
+volumes:
+  qdrant_data:
+
+networks:
+  memory_net:
+    driver: bridge
