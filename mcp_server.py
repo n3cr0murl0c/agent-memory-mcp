@@ -9,7 +9,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from fastembed import TextEmbedding
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
-    Distance, VectorParams, PointStruct,
+    Distance, VectorParams, PointStruct, PointVectors,
     Filter, FieldCondition, MatchValue,
 )
 import uvicorn
@@ -66,12 +66,12 @@ def add_memory(content: str, agent_id: str = "claude", user_id: str = DEFAULT_US
 def search_memory(query: str, agent_id: str = "claude", user_id: str = DEFAULT_USER, limit: int = 5) -> str:
     """Search memories semantically. Returns the most relevant stored memories."""
     _ensure_collection()
-    results = qdrant.search(
+    results = qdrant.query_points(
         collection_name=COLLECTION,
-        query_vector=_embed(query),
+        query=_embed(query),
         query_filter=Filter(must=[FieldCondition(key="user_id", match=MatchValue(value=user_id))]),
         limit=limit, with_payload=True,
-    )
+    ).points
     if not results:
         return "No relevant memories found."
     return json.dumps(
@@ -115,7 +115,7 @@ def update_memory(memory_id: str, new_content: str) -> str:
     qdrant.set_payload(collection_name=COLLECTION, payload={"content": new_content}, points=[memory_id])
     qdrant.update_vectors(
         collection_name=COLLECTION,
-        points=[PointStruct(id=memory_id, vector=_embed(new_content), payload={})],
+        points=[PointVectors(id=memory_id, vector=_embed(new_content))],
     )
     return f"Updated memory {memory_id}"
 
